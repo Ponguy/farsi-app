@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Farsi Vocabulary Notebook</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1a1209">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="دفتر لغات">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Lora:ital,wght@0,400;0,600;1,400&display=swap');
+
+  :root {
+    --ink: #1a1209;
+    --ink-light: #4a3f2f;
+    --ink-faint: #8c7a63;
+    --paper: #f7f3eb;
+    --paper-dark: #ede8dc;
+    --paper-line: #d4c9b4;
+    --paper-margin: #e8bfbf;
+    --red: #c0392b;
+    --green: #2e7d4f;
+    --gold: #b5860d;
+    --shadow: rgba(60,40,10,0.13);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; touch-action: manipulation; }
+
+  body {
+    background: #c8bfae;
+    font-family: 'Lora', Georgia, serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 12px 40px;
+  }
+
+  h1 {
+    font-family: 'Amiri', serif;
+    font-size: 28px;
+    color: var(--ink);
+    letter-spacing: 0.02em;
+    margin-bottom: 4px;
+    text-align: center;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: var(--ink-faint);
+    font-style: italic;
+    margin-bottom: 20px;
+    text-align: center;
+  }
+
+  .card {
+    background: var(--paper);
+    border-radius: 3px;
+    box-shadow: 0 2px 8px var(--shadow), 0 0 0 1px rgba(60,40,10,0.07);
+    width: 100%;
+    max-width: 680px;
+    margin-bottom: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    left: 56px;
+    top: 0; bottom: 0;
+    width: 1px;
+    background: var(--paper-margin);
+    z-index: 1;
+  }
+
+  .lined {
+    background-image: repeating-linear-gradient(
+      to bottom, transparent, transparent 31px,
+      var(--paper-line) 31px, var(--paper-line) 32px
+    );
+    background-size: 100% 32px;
+  }
+
+  .card-header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 14px 16px 12px 68px;
+    border-bottom: 1px solid var(--paper-line);
+    background: var(--paper-dark);
+  }
+  .card-header h2 {
+    font-size: 14px; font-weight: 600; color: var(--ink-light);
+    letter-spacing: 0.06em; text-transform: uppercase; flex: 1;
+  }
+  .badge {
+    font-size: 11px; padding: 2px 8px; border-radius: 10px;
+    font-family: 'Lora', serif; font-style: italic;
+  }
+  .badge-new      { background: #e8f4ec; color: var(--green); border: 1px solid #b8dfc6; }
+  .badge-review   { background: #fef6e4; color: var(--gold);  border: 1px solid #e8d090; }
+  .badge-mastered { background: #eef2ff; color: #4a5dbf;      border: 1px solid #c0c8f0; }
+  .badge-quiz     { background: #fdf0f0; color: var(--red);   border: 1px solid #e8b8b8; }
+
+  .prompt-area { padding: 20px 16px 16px 68px; min-height: 96px; }
+  .farsi-word {
+    font-family: 'Amiri', serif; font-size: 42px; color: var(--ink);
+    direction: rtl; line-height: 1.1; margin-bottom: 6px; display: block;
+  }
+  .transliteration { font-size: 13px; color: var(--ink-faint); font-style: italic; margin-bottom: 2px; }
+  .translation { font-size: 16px; color: var(--ink-light); font-weight: 600; }
+  .example { margin-top: 6px; direction: rtl; font-family: 'Amiri', serif; font-size: 15px; color: var(--ink-faint); font-style: italic; }
+
+  /* Quiz prompt */
+  .quiz-prompt { padding: 20px 16px 16px 68px; min-height: 96px; }
+  .quiz-english { font-size: 32px; font-weight: 600; color: var(--ink); margin-bottom: 8px; display: block; }
+  .quiz-hint { font-size: 13px; color: var(--ink-faint); font-style: italic; }
+  .quiz-reveal { margin-top: 10px; padding: 10px 0 0; border-top: 1px dashed var(--paper-line); display: none; }
+  .quiz-reveal.shown { display: block; }
+  .quiz-reveal .farsi-word { font-size: 34px; }
+
+  .canvas-wrapper { position: relative; padding: 0 16px 0 68px; }
+  .canvas-label {
+    font-size: 11px; color: var(--ink-faint); font-style: italic;
+    padding: 8px 0 4px; display: flex; justify-content: space-between; align-items: center;
+  }
+  canvas {
+    display: block; width: 100%; height: 120px;
+    cursor: crosshair; background: transparent; touch-action: none;
+  }
+
+  .controls {
+    display: flex; gap: 8px; padding: 10px 16px 14px 68px;
+    flex-wrap: wrap; align-items: center;
+    border-top: 1px solid var(--paper-line); background: var(--paper-dark);
+  }
+  button {
+    font-family: 'Lora', serif; font-size: 13px; border: 1px solid var(--paper-line);
+    border-radius: 2px; padding: 6px 14px; cursor: pointer;
+    background: var(--paper); color: var(--ink-light); transition: all 0.15s;
+  }
+  button:hover { background: var(--paper-dark); border-color: var(--ink-faint); }
+  button:active { transform: scale(0.97); }
+  button.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  button.primary:hover { background: var(--ink-light); }
+  button.danger  { color: var(--red);   border-color: #ddb0aa; }
+  button.success { color: var(--green); border-color: #b8d8c4; }
+
+  .pen-controls { display: flex; gap: 6px; align-items: center; margin-left: auto; }
+  .color-dot {
+    width: 18px; height: 18px; border-radius: 50%;
+    border: 2px solid transparent; cursor: pointer; transition: border-color 0.15s;
+  }
+  .color-dot.active { border-color: var(--ink); }
+  .size-btn {
+    width: 26px; height: 26px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    padding: 0; font-size: 10px; border: 1px solid var(--paper-line);
+  }
+
+  .feedback-area {
+    padding: 14px 16px 14px 68px; min-height: 52px;
+    border-top: 1px solid var(--paper-line);
+    font-size: 14px; color: var(--ink-light); font-style: italic; position: relative;
+  }
+  .feedback-area.loading::after {
+    content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--ink-faint); animation: blink 0.9s infinite;
+    margin-left: 6px; vertical-align: middle;
+  }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+  .feedback-tip { color: var(--gold); font-style: normal; }
+
+  .progress-row {
+    display: flex; gap: 4px; padding: 12px 16px 12px 68px;
+    border-top: 1px solid var(--paper-line);
+    align-items: center; flex-wrap: wrap; gap: 8px;
+  }
+  .progress-pip {
+    width: 10px; height: 10px; border-radius: 50%;
+    border: 1px solid var(--paper-line); background: var(--paper-dark);
+    transition: background 0.3s; cursor: pointer;
+  }
+  .progress-pip.done    { background: var(--green); border-color: var(--green); }
+  .progress-pip.current { background: var(--gold);  border-color: var(--gold); }
+  .progress-pip.wrong   { background: var(--red);   border-color: var(--red); }
+  .progress-label { font-size: 12px; color: var(--ink-faint); font-style: italic; margin-left: auto; }
+
+  .deck-info { font-size: 12px; color: var(--ink-faint); font-style: italic; padding: 10px 16px 10px 68px; }
+
+  /* Round banner */
+  .round-banner {
+    background: #fef6e4; border-top: 1px solid #e8d090; border-bottom: 1px solid #e8d090;
+    padding: 8px 16px 8px 68px; font-size: 12px; color: var(--gold); font-style: italic; display: none;
+  }
+  .round-banner.shown { display: block; }
+
+  /* Completion */
+  .completion { text-align: center; padding: 40px 16px 40px 68px; display: none; }
+  .completion.shown { display: block; }
+  .completion .big { font-family: 'Amiri', serif; font-size: 48px; color: var(--green); }
+  .completion p { font-size: 14px; color: var(--ink-faint); font-style: italic; margin-top: 10px; }
+
+  .mode-bar { display: flex; gap: 0; max-width: 680px; width: 100%; margin-bottom: 12px; }
+  .mode-btn {
+    flex: 1; padding: 8px; font-size: 12px; border: 1px solid var(--paper-line);
+    background: var(--paper-dark); color: var(--ink-faint);
+    cursor: pointer; letter-spacing: 0.04em; text-transform: uppercase;
+    transition: all 0.15s; font-family: 'Lora', serif;
+  }
+  .mode-btn:first-child { border-radius: 2px 0 0 2px; }
+  .mode-btn:last-child  { border-radius: 0 2px 2px 0; }
+  .mode-btn.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+  .hidden-translation { filter: blur(6px); transition: filter 0.3s; cursor: pointer; user-select: none; }
+  .hidden-translation.revealed { filter: none; }
+
+  .card::after {
+    content: ''; position: absolute; bottom: 0; right: 0; width: 0; height: 0;
+    border-style: solid; border-width: 0 0 18px 18px;
+    border-color: transparent transparent var(--paper-dark) transparent; pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+<h1>دفتر لغات</h1>
+<p class="subtitle">Farsi Vocabulary Notebook — write, quiz, remember</p>
+
+<div class="mode-bar">
+  <button class="mode-btn active" onclick="setMode('write')">✍ Write</button>
+  <button class="mode-btn"        onclick="setMode('quiz')">❓ Quiz</button>
+  <button class="mode-btn"        onclick="setMode('recall')">👁 Recall</button>
+  <button class="mode-btn"        onclick="setMode('review')">📋 List</button>
+</div>
+
+<!-- ═══ WRITE MODE ═══ -->
+<div class="card lined" id="mainCard">
+  <div class="card-header">
+    <h2 id="deckTitle">Practice</h2>
+    <span class="badge badge-new" id="wordBadge">new</span>
+    <span style="font-size:12px;color:var(--ink-faint);font-style:italic" id="wordCounter">1 / 10</span>
+  </div>
+  <div class="round-banner" id="roundBanner">↻ Round 2 — words you haven't mastered yet</div>
+
+  <div class="prompt-area" id="promptArea">
+    <span class="farsi-word" id="farsiWord">خانه</span>
+    <div class="transliteration" id="translit">khāne</div>
+    <div class="translation" id="translation">house / home</div>
+    <div class="example" id="example">خانهٔ ما بزرگ است.</div>
+  </div>
+
+  <div class="completion" id="completionWrite">
+    <div class="big">آفرین!</div>
+    <p>All words mastered — great session!</p>
+    <br>
+    <button onclick="resetSession('write')" class="primary">Start over</button>
+    <button onclick="setMode('quiz')" style="margin-left:8px">Try Quiz mode →</button>
+  </div>
+
+  <div class="progress-row" id="progressRow"></div>
+
+  <div class="canvas-wrapper">
+    <div class="canvas-label">
+      <span>Write the word below ↓</span>
+      <span class="pen-controls">
+        <span class="color-dot active" style="background:#1a1209" onclick="setColor('#1a1209',this)"></span>
+        <span class="color-dot" style="background:#c0392b" onclick="setColor('#c0392b',this)"></span>
+        <span class="color-dot" style="background:#2e7d4f" onclick="setColor('#2e7d4f',this)"></span>
+        <button class="size-btn" onclick="cycleSize()" id="sizeBtnW">M</button>
+      </span>
+    </div>
+    <canvas id="writingCanvas"></canvas>
+  </div>
+
+  <div class="controls">
+    <button onclick="clearCanvas('w')">Clear</button>
+    <button class="primary" onclick="checkWriting()">Check ✓</button>
+    <button class="success" onclick="markGood()">✓ Got it</button>
+    <button class="danger"  onclick="markWrong()">✗ Again</button>
+    <button onclick="nextWord()" style="margin-left:auto">Next →</button>
+  </div>
+  <div class="feedback-area" id="feedbackArea"><em>Write the Farsi word above, then tap "Check" for feedback.</em></div>
+  <div class="deck-info">AI will comment on your attempt and give a memory tip.</div>
+</div>
+
+<!-- ═══ QUIZ MODE ═══ -->
+<div class="card lined" id="quizCard" style="display:none">
+  <div class="card-header">
+    <h2>Quiz — English → Farsi</h2>
+    <span class="badge badge-quiz" id="quizBadge">from memory</span>
+    <span style="font-size:12px;color:var(--ink-faint);font-style:italic" id="quizCounter">1 / 10</span>
+  </div>
+  <div class="round-banner" id="quizRoundBanner">↻ Round 2 — words you got wrong</div>
+
+  <div class="quiz-prompt" id="quizPromptArea">
+    <span class="quiz-english" id="quizEnglish">house / home</span>
+
+    <div class="quiz-reveal" id="quizReveal">
+      <span class="farsi-word" id="quizRevealFarsi">خانه</span>
+      <div style="font-size:13px;color:var(--ink-faint);font-style:italic;margin-top:4px" id="quizRevealExample"></div>
+    </div>
+  </div>
+
+  <div class="completion" id="completionQuiz">
+    <div class="big">ممنون!</div>
+    <p>Quiz complete — well done.</p>
+    <br>
+    <button onclick="resetSession('quiz')" class="primary">Quiz again</button>
+    <button onclick="setMode('write')" style="margin-left:8px">← Back to Write</button>
+  </div>
+
+  <div class="progress-row" id="quizProgressRow"></div>
+
+  <div class="canvas-wrapper">
+    <div class="canvas-label">
+      <span>Write the Farsi word ↓</span>
+      <span class="pen-controls">
+        <span class="color-dot active" style="background:#1a1209" onclick="setColor('#1a1209',this)"></span>
+        <span class="color-dot" style="background:#c0392b" onclick="setColor('#c0392b',this)"></span>
+        <span class="color-dot" style="background:#2e7d4f" onclick="setColor('#2e7d4f',this)"></span>
+        <button class="size-btn" onclick="cycleSize()" id="sizeBtnQ">M</button>
+      </span>
+    </div>
+    <canvas id="quizCanvas"></canvas>
+  </div>
+
+  <div class="controls">
+    <button onclick="clearCanvas('q')">Clear</button>
+    <button class="primary"  onclick="checkQuiz()">Check ✓</button>
+    <button onclick="revealQuizAnswer()" style="font-style:italic">Show answer</button>
+    <button class="success" onclick="markQuizGood()">✓ Got it</button>
+    <button class="danger"  onclick="markQuizWrong()">✗ Again</button>
+    <button onclick="nextQuiz()" style="margin-left:auto">Next →</button>
+  </div>
+  <div class="feedback-area" id="quizFeedbackArea"><em>Write the Farsi for the English word above, then tap "Check".</em></div>
+</div>
+
+<!-- ═══ RECALL MODE ═══ -->
+<div class="card" id="recallCard" style="display:none;padding:20px 16px 20px 68px;">
+  <div style="font-size:13px;color:var(--ink-faint);font-style:italic;margin-bottom:8px">Farsi shown — tap meaning to reveal</div>
+  <span class="farsi-word" id="recallFarsi">خانه</span>
+  <div style="margin-top:10px">
+    <span class="translation hidden-translation" id="recallTranslation"
+      onclick="this.classList.toggle('revealed');document.getElementById('revealHint').style.display='none'">house / home</span>
+    <span style="font-size:11px;color:var(--ink-faint);font-style:italic" id="revealHint"> ← tap to reveal</span>
+  </div>
+  <div style="margin-top:16px;display:flex;gap:8px;">
+    <button class="success" onclick="markGoodRecall()">✓ Knew it</button>
+    <button class="danger"  onclick="markWrongRecall()">✗ Missed it</button>
+    <button onclick="nextRecall()" style="margin-left:auto">Next →</button>
+  </div>
+</div>
+
+<!-- ═══ LIST MODE ═══ -->
+<div class="card" id="listCard" style="display:none;">
+  <div class="card-header"><h2>All words</h2></div>
+  <div id="wordListContainer" style="padding:12px 16px 16px 68px;"></div>
+</div>
+
+<script>
+// ─── Word bank ────────────────────────────────────────────────────────────────
+const WORDS = [
+  { fa:'خانه', tr:'khāne', en:'house / home', ex:'خانهٔ ما بزرگ است.' },
+  { fa:'آب',   tr:'āb',    en:'water',         ex:'آب بنوش.' },
+  { fa:'کتاب', tr:'ketāb', en:'book',           ex:'این کتاب خوب است.' },
+  { fa:'دوست', tr:'dust',  en:'friend',         ex:'او دوست من است.' },
+  { fa:'روز',  tr:'ruz',   en:'day',            ex:'روز خوب داری؟' },
+  { fa:'شب',   tr:'shab',  en:'night',          ex:'شب بخیر.' },
+  { fa:'غذا',  tr:'ghazā', en:'food',           ex:'غذا خوشمزه است.' },
+  { fa:'راه',  tr:'rāh',   en:'road / way',     ex:'راه طولانی است.' },
+  { fa:'دست',  tr:'dast',  en:'hand',           ex:'دستت را بده.' },
+  { fa:'چشم',  tr:'cheshm',en:'eye',            ex:'چشمانش آبی است.' },
+];
+
+// Shared mastery state (write & recall feed into this; quiz has its own)
+let results     = new Array(WORDS.length).fill(null); // null | 'good' | 'wrong'
+let quizResults = new Array(WORDS.length).fill(null);
+
+// ── Write queue ───────────────────────────────────────────────────────────────
+let writeQueue = [], writePos = 0, writeRound = 1;
+
+function buildWriteQueue() {
+  writeQueue = writeRound === 1
+    ? WORDS.map((_, i) => i)
+    : WORDS.map((_, i) => i).filter(i => results[i] !== 'good');
+  writePos = 0;
+}
+
+// ── Quiz queue (shuffled, re-queues wrong answers) ────────────────────────────
+let quizQueue = [], quizPos = 0, quizRound = 1;
+
+function buildQuizQueue() {
+  const pool = quizRound === 1
+    ? WORDS.map((_, i) => i)
+    : WORDS.map((_, i) => i).filter(i => quizResults[i] !== 'good');
+  // Fisher-Yates shuffle
+  quizQueue = [...pool];
+  for (let i = quizQueue.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [quizQueue[i], quizQueue[j]] = [quizQueue[j], quizQueue[i]];
+  }
+  quizPos = 0;
+}
+
+// ─── Canvas setup ────────────────────────────────────────────────────────────
+const canvasW = document.getElementById('writingCanvas');
+const ctxW    = canvasW.getContext('2d');
+const canvasQ = document.getElementById('quizCanvas');
+const ctxQ    = canvasQ.getContext('2d');
+
+let drawing = false, lastX = 0, lastY = 0;
+let activeC = canvasW, activeCx = ctxW;
+let penColor = '#1a1209', penSizeIdx = 1;
+const penWidths = [1.5, 3, 5], penLabels = ['S','M','L'];
+
+function resizeC(c, cx) {
+  const r = c.getBoundingClientRect();
+  c.width = r.width * devicePixelRatio; c.height = r.height * devicePixelRatio;
+  cx.scale(devicePixelRatio, devicePixelRatio);
+}
+function resizeBoth() { resizeC(canvasW, ctxW); resizeC(canvasQ, ctxQ); }
+resizeBoth();
+window.addEventListener('resize', resizeBoth);
+
+function getPos(e, c) {
+  const r = c.getBoundingClientRect(), s = e.touches ? e.touches[0] : e;
+  return { x: s.clientX - r.left, y: s.clientY - r.top };
+}
+function startDraw(e, c, cx) {
+  activeC = c; activeCx = cx; drawing = true;
+  const p = getPos(e, c); lastX = p.x; lastY = p.y;
+}
+function moveDraw(e, c) {
+  if (!drawing || activeC !== c) return;
+  const p = getPos(e, c);
+  activeCx.beginPath(); activeCx.moveTo(lastX, lastY); activeCx.lineTo(p.x, p.y);
+  activeCx.strokeStyle = penColor; activeCx.lineWidth = penWidths[penSizeIdx];
+  activeCx.lineCap = 'round'; activeCx.lineJoin = 'round'; activeCx.stroke();
+  lastX = p.x; lastY = p.y;
+}
+
+[[canvasW, ctxW],[canvasQ, ctxQ]].forEach(([c, cx]) => {
+  c.addEventListener('mousedown',  e => startDraw(e, c, cx));
+  c.addEventListener('mousemove',  e => moveDraw(e, c));
+  c.addEventListener('mouseup',    () => drawing = false);
+  c.addEventListener('mouseleave', () => drawing = false);
+  c.addEventListener('touchstart', e => { e.preventDefault(); startDraw(e, c, cx); }, { passive:false });
+  c.addEventListener('touchmove',  e => { e.preventDefault(); moveDraw(e, c); }, { passive:false });
+  c.addEventListener('touchend',   () => drawing = false);
+});
+
+function clearCanvas(which) {
+  const c = which === 'q' ? canvasQ : canvasW;
+  const cx = which === 'q' ? ctxQ : ctxW;
+  const r = c.getBoundingClientRect(); cx.clearRect(0, 0, r.width, r.height);
+  const fbId = which === 'q' ? 'quizFeedbackArea' : 'feedbackArea';
+  const msg  = which === 'q'
+    ? '<em>Write the Farsi for the English word above, then tap "Check".</em>'
+    : '<em>Write the Farsi word above, then tap "Check" for feedback.</em>';
+  const fb = document.getElementById(fbId); fb.className = 'feedback-area'; fb.innerHTML = msg;
+}
+
+function hasMarks(c, cx) {
+  const d = cx.getImageData(0, 0, c.width, c.height).data;
+  return Array.from(d).some((v, i) => i % 4 === 3 && v > 10);
+}
+
+function setColor(col, el) {
+  penColor = col;
+  document.querySelectorAll('.color-dot').forEach(d => d.classList.remove('active'));
+  el.classList.add('active');
+}
+function cycleSize() {
+  penSizeIdx = (penSizeIdx + 1) % 3;
+  ['sizeBtnW','sizeBtnQ'].forEach(id => document.getElementById(id).textContent = penLabels[penSizeIdx]);
+}
+
+// ─── Write mode ───────────────────────────────────────────────────────────────
+let curWriteIdx = 0;
+
+function loadWriteWord() {
+  // Skip already-mastered in this queue pass
+  while (writePos < writeQueue.length && results[writeQueue[writePos]] === 'good') writePos++;
+
+  if (writePos >= writeQueue.length) {
+    // Check if truly all done
+    if (results.every(r => r === 'good')) {
+      document.getElementById('promptArea').style.display = 'none';
+      document.getElementById('completionWrite').classList.add('shown');
+      return;
+    }
+    // Otherwise start next round with remaining
+    writeRound++;
+    buildWriteQueue();
+    document.getElementById('roundBanner').classList.add('shown');
+    // skip again after rebuild
+    while (writePos < writeQueue.length && results[writeQueue[writePos]] === 'good') writePos++;
+  }
+
+  document.getElementById('promptArea').style.display = '';
+  document.getElementById('completionWrite').classList.remove('shown');
+
+  const idx = writeQueue[writePos];
+  curWriteIdx = idx;
+  const w = WORDS[idx];
+
+  document.getElementById('farsiWord').textContent   = w.fa;
+  document.getElementById('translit').textContent    = w.tr;
+  document.getElementById('translation').textContent = w.en;
+  document.getElementById('example').textContent     = w.ex;
+  document.getElementById('wordCounter').textContent = `${writePos+1} / ${writeQueue.length}`;
+
+  const r = results[idx];
+  const badge = document.getElementById('wordBadge');
+  if (r === 'good')       { badge.textContent = 'mastered'; badge.className = 'badge badge-mastered'; }
+  else if (r === 'wrong') { badge.textContent = 'review';   badge.className = 'badge badge-review'; }
+  else                    { badge.textContent = 'new';      badge.className = 'badge badge-new'; }
+
+  clearCanvas('w');
+  renderProgress('write');
+}
+
+function nextWord()  { writePos++; loadWriteWord(); }
+function markGood()  { results[curWriteIdx] = 'good';  loadWriteWord(); }
+function markWrong() { results[curWriteIdx] = 'wrong'; renderProgress('write'); }
+
+// ─── Quiz mode ────────────────────────────────────────────────────────────────
+let curQuizIdx = 0;
+
+function loadQuizWord() {
+  while (quizPos < quizQueue.length && quizResults[quizQueue[quizPos]] === 'good') quizPos++;
+
+  if (quizPos >= quizQueue.length) {
+    if (quizResults.every(r => r === 'good')) {
+      document.getElementById('quizPromptArea').style.display = 'none';
+      document.getElementById('completionQuiz').classList.add('shown');
+      return;
+    }
+    quizRound++;
+    buildQuizQueue();
+    document.getElementById('quizRoundBanner').classList.add('shown');
+    while (quizPos < quizQueue.length && quizResults[quizQueue[quizPos]] === 'good') quizPos++;
+  }
+
+  document.getElementById('quizPromptArea').style.display = '';
+  document.getElementById('completionQuiz').classList.remove('shown');
+
+  const idx = quizQueue[quizPos];
+  curQuizIdx = idx;
+  const w = WORDS[idx];
+
+  document.getElementById('quizEnglish').textContent     = w.en;
+  document.getElementById('quizCounter').textContent     = `${quizPos+1} / ${quizQueue.length}`;
+  document.getElementById('quizRevealFarsi').textContent = w.fa;
+  document.getElementById('quizRevealExample').textContent = w.ex;
+  document.getElementById('quizReveal').classList.remove('shown');
+
+  clearCanvas('q');
+  renderProgress('quiz');
+}
+
+function nextQuiz()       { quizPos++; loadQuizWord(); }
+function markQuizGood()   { quizResults[curQuizIdx] = 'good';  nextQuiz(); }
+function markQuizWrong()  { quizResults[curQuizIdx] = 'wrong'; renderProgress('quiz'); }
+function revealQuizAnswer() { document.getElementById('quizReveal').classList.add('shown'); }
+
+// ─── Recall mode ──────────────────────────────────────────────────────────────
+let recallIdx = 0;
+function loadRecall() {
+  const w = WORDS[recallIdx];
+  document.getElementById('recallFarsi').textContent       = w.fa;
+  document.getElementById('recallTranslation').textContent = w.en;
+  document.getElementById('recallTranslation').classList.remove('revealed');
+  document.getElementById('revealHint').style.display = 'inline';
+}
+function nextRecall()      { recallIdx = (recallIdx+1) % WORDS.length; loadRecall(); }
+function markGoodRecall()  { results[recallIdx] = 'good';  nextRecall(); }
+function markWrongRecall() { results[recallIdx] = 'wrong'; nextRecall(); }
+
+// ─── Progress dots ────────────────────────────────────────────────────────────
+function renderProgress(which) {
+  const isQuiz = which === 'quiz';
+  const rowId  = isQuiz ? 'quizProgressRow' : 'progressRow';
+  const queue  = isQuiz ? quizQueue  : writeQueue;
+  const pos    = isQuiz ? quizPos    : writePos;
+  const res    = isQuiz ? quizResults : results;
+  const row    = document.getElementById(rowId);
+  row.innerHTML = '';
+  queue.forEach((wi, qi) => {
+    const pip = document.createElement('div');
+    pip.className = 'progress-pip';
+    if (qi === pos)           pip.classList.add('current');
+    else if (res[wi] === 'good')  pip.classList.add('done');
+    else if (res[wi] === 'wrong') pip.classList.add('wrong');
+    pip.title = WORDS[wi].en;
+    if (!isQuiz) pip.onclick = () => { writePos = qi; loadWriteWord(); };
+    row.appendChild(pip);
+  });
+  const label = document.createElement('div');
+  const done  = res.filter(r => r === 'good').length;
+  label.className   = 'progress-label';
+  label.textContent = `${done} / ${WORDS.length} mastered`;
+  row.appendChild(label);
+}
+
+// ─── AI feedback ─────────────────────────────────────────────────────────────
+async function callAI(wordIdx, c, cx, fbId, isQuiz) {
+  const fb = document.getElementById(fbId);
+  fb.className = 'feedback-area loading';
+  fb.innerHTML = 'Analysing your handwriting';
+
+  if (!hasMarks(c, cx)) {
+    fb.className = 'feedback-area';
+    fb.innerHTML = '<em>Nothing written yet — try writing the word first!</em>';
+    return;
+  }
+
+  const w = WORDS[wordIdx];
+  const off = document.createElement('canvas');
+  off.width = c.width; off.height = c.height;
+  const octx = off.getContext('2d');
+  octx.fillStyle = '#f7f3eb'; octx.fillRect(0, 0, off.width, off.height);
+  octx.drawImage(c, 0, 0);
+  const base64 = off.toDataURL('image/png').split(',')[1];
+
+  const sys = isQuiz
+    ? `You are a warm Farsi writing coach. The student was shown an English word and had to write the Farsi from memory — the Farsi spelling was NOT shown to them.
+Respond in 2 short sentences: (1) note whether the attempt looks correct or point out the key error clearly; (2) give one memorable tip — mnemonic, usage note, or etymology. Plain text only, no markdown.`
+    : `You are a warm, encouraging Farsi handwriting coach. The student was shown the Farsi word and practised writing it.
+Respond in 2-3 short sentences: (1) comment on stroke quality and shape; (2) give ONE memorable tip — mnemonic, etymology, or cultural note. Plain text only, no markdown.`;
+
+  const userText = isQuiz
+    ? `The student was asked to write the Farsi word for "${w.en}". The correct answer is ${w.fa} (${w.tr}). Here is their attempt.`
+    : `The student practised writing: ${w.fa} (${w.tr}) meaning "${w.en}". Here is their attempt.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: sys,
+        messages: [{ role:'user', content:[
+          { type:'image', source:{ type:'base64', media_type:'image/png', data:base64 }},
+          { type:'text',  text: userText }
+        ]}]
+      })
+    });
+    const data = await res.json();
+    const text = data.content?.[0]?.text || 'Could not get feedback.';
+    fb.className = 'feedback-area';
+    fb.innerHTML = `<span class="feedback-tip">✦ ${text}</span>`;
+  } catch(e) {
+    fb.className = 'feedback-area';
+    fb.innerHTML = '<em>Offline — no AI feedback available. Keep practising!</em>';
+  }
+}
+
+function checkWriting() { callAI(curWriteIdx, canvasW, ctxW, 'feedbackArea',     false); }
+function checkQuiz()    { callAI(curQuizIdx,  canvasQ, ctxQ, 'quizFeedbackArea', true);  }
+
+// ─── Mode switching ───────────────────────────────────────────────────────────
+let currentMode = 'write';
+function setMode(mode) {
+  currentMode = mode;
+  ['write','quiz','recall','review'].forEach((m, i) =>
+    document.querySelectorAll('.mode-btn')[i].classList.toggle('active', m === mode)
+  );
+  document.getElementById('mainCard').style.display   = mode==='write'  ? '' : 'none';
+  document.getElementById('quizCard').style.display   = mode==='quiz'   ? '' : 'none';
+  document.getElementById('recallCard').style.display = mode==='recall' ? '' : 'none';
+  document.getElementById('listCard').style.display   = mode==='review' ? '' : 'none';
+  if (mode === 'review') renderWordList();
+  if (mode === 'recall') loadRecall();
+  if (mode === 'quiz')   { loadQuizWord(); }
+}
+
+// ─── Reset ────────────────────────────────────────────────────────────────────
+function resetSession(mode) {
+  if (mode === 'write') {
+    results = new Array(WORDS.length).fill(null);
+    writeRound = 1; buildWriteQueue();
+    document.getElementById('roundBanner').classList.remove('shown');
+    loadWriteWord();
+  } else {
+    quizResults = new Array(WORDS.length).fill(null);
+    quizRound = 1; buildQuizQueue();
+    document.getElementById('quizRoundBanner').classList.remove('shown');
+    loadQuizWord();
+  }
+}
+
+// ─── Word list ────────────────────────────────────────────────────────────────
+function renderWordList() {
+  const container = document.getElementById('wordListContainer');
+  container.innerHTML = '';
+  const table = document.createElement('table');
+  table.style.cssText = 'width:100%;border-collapse:collapse;font-size:14px;';
+  WORDS.forEach((w, i) => {
+    const tr = document.createElement('tr');
+    tr.style.cssText = 'border-bottom:1px solid var(--paper-line);cursor:pointer;';
+    tr.onclick = () => { setMode('write'); writePos = writeQueue.indexOf(i); if (writePos < 0) writePos = 0; loadWriteWord(); };
+    const r = results[i];
+    const status = r==='good' ? '✓' : r==='wrong' ? '✗' : '·';
+    const color  = r==='good' ? 'var(--green)' : r==='wrong' ? 'var(--red)' : 'var(--ink-faint)';
+    tr.innerHTML = `
+      <td style="padding:8px 4px;color:${color};font-size:16px;width:24px">${status}</td>
+      <td style="padding:8px 4px;font-family:'Amiri',serif;font-size:22px;direction:rtl;color:var(--ink)">${w.fa}</td>
+      <td style="padding:8px 4px;color:var(--ink-faint);font-style:italic;font-size:12px">${w.tr}</td>
+      <td style="padding:8px 4px;color:var(--ink-light)">${w.en}</td>`;
+    table.appendChild(tr);
+  });
+  container.appendChild(table);
+  const note = document.createElement('div');
+  note.style.cssText = 'margin-top:12px;font-size:12px;color:var(--ink-faint);font-style:italic';
+  note.textContent = 'Tap any word to practise it in Write mode.';
+  container.appendChild(note);
+}
+
+// ─── Service Worker registration ──────────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+
+// ─── Init ─────────────────────────────────────────────────────────────────────
+buildWriteQueue();
+buildQuizQueue();
+loadWriteWord();
+renderProgress('write');
+</script>
+</body>
+</html>
